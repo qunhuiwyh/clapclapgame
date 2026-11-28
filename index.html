@@ -6,350 +6,582 @@
 <title>拍拍游戏</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin:0; background:#0b1020; color:#e8ecf5; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; min-height:100vh; }
-  .wrap { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
-  h1 { font-size:24px; text-align:center; letter-spacing:6px; margin:18px 0 4px; color:#7fd1ff; }
-  .sub { text-align:center; color:#7c8aa5; font-size:13px; margin-bottom:18px; }
-  .screen { background:#141b31; border:1px solid #26314f; border-radius:14px; padding:18px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
-  h2 { font-size:18px; color:#9ad0ff; margin:6px 0 14px; }
-  .btns { display:flex; flex-wrap:wrap; gap:10px; }
-  button { cursor:pointer; border:1px solid #345; background:#1d2742; color:#dfe8ff; padding:11px 16px; border-radius:9px; font-size:15px; transition:.15s; }
-  button:hover:not(:disabled) { background:#2a3a63; border-color:#5a8bd0; transform:translateY(-1px); }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  button.primary { background:#2f6df0; border-color:#2f6df0; color:#fff; }
-  button.act { background:#16324f; border-color:#2f6df0; }
-  button.danger { background:#3a1d27; border-color:#a04a5a; }
-  #status { background:#0d1428; border:1px solid #243050; border-radius:10px; padding:12px 14px; margin-bottom:12px; font-size:15px; line-height:1.9; }
-  #status .hp { color:#7be0a0; font-weight:bold; }
-  #status .foe { color:#ff9a9a; font-weight:bold; }
-  #status .bul { color:#ffd479; }
-  #msg { min-height:70px; background:#0d1428; border:1px dashed #2c3a5e; border-radius:10px; padding:14px; font-size:17px; line-height:1.7; margin-bottom:14px; white-space:pre-wrap; }
-  .shake { animation:sh .5s; }
-  @keyframes sh { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
-  .rules { color:#9fb0cc; font-size:13px; line-height:1.7; background:#0f1730; border-radius:8px; padding:12px 14px; max-height:230px; overflow:auto; }
-  .back { margin-top:14px; }
-  .center { text-align:center; }
-  #archive { white-space:pre-wrap; font-family:Consolas,monospace; font-size:12.5px; color:#bcd; max-height:55vh; overflow:auto; background:#0a1122; border:1px solid #223052; border-radius:8px; padding:12px; }
-  .result { font-size:30px; text-align:center; padding:30px 0; font-weight:bold; }
-  .win{color:#7be0a0}.lose{color:#ff8a8a}.draw{color:#ffd479}
-  small.tip{color:#6f80a0;display:block;margin-top:8px}
+  body { margin:0; background:#101418; color:#e6edf3;
+    font-family:"Microsoft YaHei","PingFang SC",Consolas,monospace; }
+  .wrap { max-width:820px; margin:0 auto; padding:18px; }
+  h1 { text-align:center; color:#7fd1ff; letter-spacing:6px; margin:12px 0 4px; }
+  .sub { text-align:center; color:#6b7684; font-size:13px; margin-bottom:14px; }
+  .bar { display:flex; gap:8px; margin-bottom:12px; }
+  .bar button { flex:0 0 auto; }
+  #screen { background:#0a0e12; border:1px solid #213041; border-radius:10px;
+    padding:18px; min-height:340px; max-height:60vh; overflow:auto;
+    white-space:pre-wrap; line-height:1.9; font-size:16px; }
+  #screen .hi { color:#ffd479; }
+  #screen .me { color:#7fd1ff; }
+  #screen .foe { color:#ff8a8a; }
+  #screen .win { color:#7CFC9A; font-weight:bold; }
+  #screen .lose { color:#ff8a8a; font-weight:bold; }
+  #screen .hp { color:#9fb3c8; }
+  #buttons { margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; }
+  button { background:#17232f; color:#e6edf3; border:1px solid #2f4459;
+    border-radius:8px; padding:11px 18px; font-size:16px; cursor:pointer;
+    transition:.15s; font-family:inherit; }
+  button:hover { background:#22384c; border-color:#4f7295; transform:translateY(-1px); }
+  button.small { padding:7px 12px; font-size:13px; background:#10181f; color:#9fb3c8; }
+  button.primary { background:#14374f; border-color:#2f7fb5; color:#bfe6ff; }
+  button.danger { background:#3a1f24; border-color:#7a3a44; color:#ffc4c4; }
+  .tip { text-align:center; color:#5a6470; font-size:12px; margin-top:10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>拍 拍 游 戏</h1>
-  <div class="sub">网页版 · 由 C++ 源码移植 · 支持存档</div>
-  <div id="app" class="screen"></div>
+  <div class="sub">纯前端单文件版 · 已移除双人联机 · 其余模式可直接游玩</div>
+  <div class="bar">
+    <button class="small" onclick="showRules()">游戏规则</button>
+    <button class="small" onclick="goMenu()">返回主菜单</button>
+    <button class="small" onclick="showSave()">查看存档</button>
+    <button class="small" onclick="clearSave()">清空存档</button>
+  </div>
+  <div id="screen"></div>
+  <div id="buttons"></div>
+  <div class="tip">存档保存在浏览器本地(localStorage)</div>
 </div>
 <script>
 "use strict";
-const app = document.getElementById("app");
-const LOGKEY = "paipai_log_v1";
-function loadLog(){ try{ return JSON.parse(localStorage.getItem(LOGKEY)||"[]"); }catch(e){ return []; } }
-function saveLog(a){ try{ localStorage.setItem(LOGKEY, JSON.stringify(a)); }catch(e){} }
-let LOG = loadLog();
-function log(m){ LOG.push(m); saveLog(LOG); }
-const rnd = n => Math.floor(Math.random()*n);
-const sleep = ms => new Promise(r=>setTimeout(r,ms));
-function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+const screenEl = document.getElementById('screen');
+const buttonsEl = document.getElementById('buttons');
 
-async function pail(){
-  app.innerHTML = '<div class="center" style="padding:40px 0;font-size:30px;color:#7fd1ff" id="pp">拍拍...</div>';
-  const el = document.getElementById('pp');
-  for(let i=0;i<3;i++){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); await sleep(450); }
-}
+// ---------- 存档 ----------
+const SAVE_KEY = "paipai_save_v1";
+function loadLog(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY))||[]; }catch(e){ return []; } }
+function saveLog(arr){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(arr.slice(-800))); }catch(e){} }
+function log(m){ const a=loadLog(); a.push(m); saveLog(a); }
+function clearSave(){ if(confirm("确定清空存档？")){ localStorage.removeItem(SAVE_KEY); goMenu(); } }
 
-async function playNormal(opts){
-  opts = opts||{};
-  const crazy = !!opts.crazy, hidden = !!opts.hidden;
-  const S = crazy ? {a:4,b:4,c:0,d:0} : {a:2,b:2,c:0,d:0};
-  const s = crazy ? ["","装子弹","普攻","反弹","防御","自毙","超级普攻","超级反弹","超级防御","超级自毙"]
-                  : ["","装子弹","普攻","反弹","防御","自毙"];
-  log(crazy?"=== 疯狂普通版游戏开始 ===":"=== 普通版游戏开始 ===");
-  log("玩家血量: "+S.a+", 对手血量: "+S.b);
-  while(S.a>0 && S.b>0){
-    await pail();
-    let x=1, op=1;
-    if(!hidden){ if(S.d>0) x = crazy?rnd(9)+1:rnd(5)+1; }
-    if(crazy){
-      if(S.c===0){ showStatus(S); op=1; await sleep(700); }
-      else if(S.c===1){ op=+await selectAction(S,['装子弹','普攻','反弹','防御','自毙']); }
-      else { op=+await selectAction(S,['装子弹','普攻','反弹','防御','自毙','超级普攻','超级反弹','超级防御','超级自毙']); }
-    } else {
-      if(S.c===0){ showStatus(S); op=1; await sleep(700); }
-      else { op=+await selectAction(S,['装子弹','普攻','反弹','防御','自毙']); }
-    }
-    if(hidden && S.d>0){ if(op===1)x=2; else if(op===2)x=3; else if(op===3)x=5; else if(op===5)x=2; }
-    const pa=S.a, pb=S.b, pc=S.c, pd=S.d;
-    if(!crazy) resolveNormal(op,x,S); else resolveCrazy(op,x,S);
-    log("玩家: "+s[op]+", 对手: "+s[x]+", 玩家血量: "+pa+"->"+S.a+", 对手血量: "+pb+"->"+S.b+(crazy?", 子弹: "+pc+"->"+S.c+" / "+pd+"->"+S.d:""));
-    await showResult(s[op],s[x],S);
-  }
-  let res; if(S.a<=0){ res=(S.b<=0)?1:0; } else { res=2; }
-  log("结果: "+(res===2?"玩家赢了":res===1?"平局":"玩家输了")); log("=== 游戏结束 ===");
-  return res;
+// ---------- 基础UI ----------
+let busy=false;
+function clear(){ screenEl.innerHTML=""; }
+function print(html,cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.innerHTML=html; screenEl.appendChild(d); screenEl.scrollTop=screenEl.scrollHeight; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function setButtons(list){ // list:[{text,cb,cls}]
+  buttonsEl.innerHTML="";
+  list.forEach(b=>{ const el=document.createElement('button'); if(b.cls)el.className=b.cls;
+    el.textContent=b.text; el.onclick=()=>{ if(busy)return; buttonsEl.innerHTML=""; b.cb(); }; buttonsEl.appendChild(el); });
 }
-function selectAction(S,labels){
-  return new Promise(resolve=>{
-    app.innerHTML = statusBar(S) + '<div id="msg"></div><div class="center" style="color:#7c8aa5;margin:6px 0">你的行动</div><div class="btns">'+
-      labels.map((t,i)=>'<button class="act" data-v="'+(i+1)+'">'+esc(t)+'</button>').join('')+'</div>';
-    app.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ app.querySelectorAll('button').forEach(x=>x.disabled=true); resolve(bt.getAttribute('data-v')); });
+function ask(promptText, opts){ // opts:[{label,val}] -> Promise<val>
+  return new Promise(res=>{
+    clear(); if(promptText) print(promptText,"hi");
+    setButtons(opts.map(o=>({text:o.label, cb:()=>res(o.val)})));
   });
 }
-function statusBar(S){
-  const r=['你的血量：<span class="hp">'+S.a+'</span> 　对方血量：<span class="foe">'+S.b+'</span>'];
-  r.push('你的子弹：<span class="bul">'+S.c+'</span> 　对方子弹：<span class="bul">'+S.d+'</span>');
-  return '<div id="status">'+r.join('<br>')+'</div>';
+async function autoLine(text,ms,cls){ print(text,cls); await sleep(ms); }
+function rand(n){ return Math.floor(Math.random()*n); }
+function ri(lo,hi){ return rand(hi-lo+1)+lo; }
+
+// ---------- 主菜单 ----------
+function goMenu(){
+  busy=false; clear();
+  print("========== 拍拍游戏 ==========","hi");
+  print("1. 开始游戏");
+  print("2. 查看存档");
+  print("3. 游戏规则");
+  setButtons([
+    {text:"1. 开始游戏", cls:"primary", cb:goModes},
+    {text:"2. 查看存档", cb:showSave},
+    {text:"3. 游戏规则", cb:showRules},
+  ]);
 }
-function showStatus(S){ app.innerHTML = statusBar(S) + '<div id="msg">无子弹，自动 <b>装子弹</b>...</div>'; }
-async function showResult(ops,ox,S){
-  app.innerHTML = statusBar(S) + '<div id="msg">你：<b>'+ops+'</b> 　对方：<b>'+ox+'</b><br><br>你的血量：<span class="hp">'+S.a+'</span> 　对方的血量：<span class="foe">'+S.b+'</span></div>';
-  await sleep(2000);
-}
-function resolveNormal(op,x,S){
-  let {a,b,c,d}=S;
-  if(op===1){ if(x===1){c++;d++;} else if(x===2){a--;c++;d--;} else if(x===3){c++;d--;} else if(x===4){c++;d--;} else if(x===5){b--;c++;d--;} }
-  else if(op===2){ if(x===1){b--;c--;d++;} else if(x===2){a--;b--;c--;d--;} else if(x===3){a--;c--;d--;} else if(x===4){c--;d--;} else if(x===5){b=0;} }
-  else if(op===3){ if(x===1){c--;d++;} else if(x===2){b--;c--;d--;} else if(x===3){c--;d--;} else if(x===4){c--;d--;} else if(x===5){a--;c--;d--;} }
-  else if(op===4){ if(x===1){c--;d++;} else if(x===2){c--;d--;} else if(x===3){c--;d--;} else if(x===4){c--;d--;} else if(x===5){b--;c--;d--;} }
-  else if(op===5){ if(x===1){a--;c--;d++;} else if(x===2){a=0;} else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){a--;b--;c--;d--;} }
-  Object.assign(S,{a,b,c,d});
-}
-function resolveCrazy(op,x,S){
-  let {a,b,c,d}=S;
-  if(op===1){c++; if(x===1)d++; else if(x===2){a--;d--;} else if(x===3)d--; else if(x===4)d--; else if(x===5){b--;d--;} else if(x===6){a-=2;d-=2;} else if(x===7)d--; else if(x===8)d-=2; else if(x===9){b-=2;d-=2;} }
-  else if(op===2){c--; if(x===1){b--;d++;} else if(x===2){a--;b--;d--;} else if(x===3){a--;d--;} else if(x===4)d--; else if(x===5)b=0; else if(x===6){a-=2;b--;d-=2;} else if(x===7){a--;d--;} else if(x===8)d-=2; else if(x===9){b-=3;d-=2;} }
-  else if(op===3){c--; if(x===1)d++; else if(x===2){b--;d--;} else if(x===3)d--; else if(x===4)d--; else if(x===5){a--;d--;} else if(x===6){a-=2;d-=2;} else if(x===7){b-=2;d-=2;} else if(x===8)d-=2; else if(x===9){b-=2;d-=2;} }
-  else if(op===4){c--; if(x===1)d++; else if(x===2){} else if(x===3)d--; else if(x===4)d--; else if(x===5){b--;d--;} else if(x===6)d-=2; else if(x===7)d--; else if(x===8)d-=2; else if(x===9){b-=2;d-=2;} }
-  else if(op===5){c--; if(x===1){a--;d++;} else if(x===2)a=0; else if(x===3){b--;d--;} else if(x===4){a--;d--;} else if(x===5){a--;b--;d--;} else if(x===6){a-=3;d-=2;} else if(x===7){a--;d--;} else if(x===8){a--;d-=2;} else if(x===9)a=0; }
-  else if(op===6){c-=2; if(x===1){b-=2;d++;} else if(x===2){a--;b-=2;d--;} else if(x===3){a--;b--;d--;} else if(x===4){b--;d--;} else if(x===5){b-=3;d--;} else if(x===6){a-=2;b-=2;d-=2;} else if(x===7){a-=2;c+=2;d-=2;} else if(x===8){c+=1;d-=2;} else if(x===9){b-=4;d-=2;} }
-  else if(op===7){c-=2; if(x===1){c++;d++;} else if(x===2){b--;c+=2;d--;} else if(x===3){c++;d--;} else if(x===4){c++;d--;} else if(x===5){b--;c+=2;d--;} else if(x===6){a-=2;c+=2;d-=2;} else if(x===7){c++;d-=2;} else if(x===8){c++;d-=2;} else if(x===9){b-=2;d+=2;} }
-  else if(op===8){c-=2; if(x===1){c++;d++;} else if(x===2){c++;d--;} else if(x===3){c++;d--;} else if(x===4){c++;d--;} else if(x===5){c++;d--;} else if(x===6){c++;d-=2;} else if(x===7){c++;d--;} else if(x===8){c++;d-=2;} else if(x===9){c++;d-=2;} }
-  else if(op===9){c-=2; if(x===1){a-=2;c+=2;d++;} else if(x===2)a=0; else if(x===3){a-=2;c+=2;d--;} else if(x===4){a-=2;c+=2;d--;} else if(x===5){a-=2;c+=2;b--;d--;} else if(x===6){a-=4;c+=2;d-=2;} else if(x===7){b-=2;d+=2;} else if(x===8){a-=2;c+=2;d-=2;} else if(x===9){a-=2;c+=2;b-=2;d+=2;} }
-  Object.assign(S,{a,b,c,d});
+function showSave(){
+  clear(); print("=== 查看游戏存档 ===","hi"); print("");
+  const a=loadLog();
+  if(a.length===0){ print("没有找到存档记录，请先进行游戏。","hp"); }
+  else { a.slice(-120).forEach(l=>print(l,"hp")); print("","hp"); print("=== 存档结束 ===","hi"); }
+  setButtons([{text:"返回主菜单", cb:goMenu}]);
 }
 
-async function playCards(){
-  const S={a:3,b:3,c:0,d:0};
-  const s=["","装子弹","防御","反弹","顺子","连对","小王","大王"];
-  log("=== 牌版游戏开始 ==="); log("玩家血量: 3, 对手血量: 3");
-  while(S.a>0&&S.b>0){
-    await pail();
-    let x,op;
-    if(S.d<=0)x=rnd(2)+1; else if(S.d===1)x=rnd(4)+1; else if(S.d===2)x=rnd(5)+1; else if(S.d===3)x=rnd(6)+1; else x=rnd(7)+1;
-    let labels = S.c===0?['装子弹','防御']: S.c===1?['装子弹','防御','反弹','顺子']: S.c===2?['装子弹','防御','反弹','顺子','连对']: S.c===3?['装子弹','防御','反弹','顺子','连对','小王']:['装子弹','防御','反弹','顺子','连对','小王','大王'];
-    op=+await selectAction(S,labels);
-    const pa=S.a,pb=S.b;
-    let {a,b,c,d}=S;
-    if(op===1){ if(x===1){c++;d++;} else if(x===2){c++;d--;} else if(x===3){c++;d--;} else if(x===4){a--;c++;d--;} else if(x===5){a-=2;c++;d-=2;} else if(x===6)a=0; else if(x===7)a=0; }
-    else if(op===2){ if(x===1)d++; else if(x===2){} else if(x===3)d--; else if(x===4)d--; else if(x===5){a--;d-=2;} else if(x===6){a-=2;d-=3;} else if(x===7)a=0; }
-    else if(op===3){ if(x===1){c--;d++;} else if(x===2)c--; else if(x===3){c--;d--;} else if(x===4){b--;c--;d--;} else if(x===5){b-=2;c--;d-=2;} else if(x===6)b=0; else if(x===7)b=0; }
-    else if(op===4){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){a--;c--;d--;} else if(x===4){c--;d--;} else if(x===5){a--;c--;d-=2;} else if(x===6){a-=3;c-=3;} else if(x===7)a=0; }
-    else if(op===5){ if(x===1){b-=2;c-=2;d++;} else if(x===2){b--;c-=2;} else if(x===3){a-=2;c-=2;d--;} else if(x===4){b--;c-=2;d--;} else if(x===5){c-=2;d-=2;} else if(x===6){a--;c-=2;d-=3;} else if(x===7){a-=2;c-=2;d-=4;} }
-    else if(op===6){ if(x===1)b=0; else if(x===2){b-=2;c-=3;} else if(x===3)a=0; else if(x===4){b-=2;c-=3;d--;} else if(x===5){b--;c-=3;d-=2;} else if(x===6){c-=3;d-=3;} else if(x===7){a--;c-=3;d-=4;} }
-    else if(op===7){ if(x===1)b=0; else if(x===2)b=0; else if(x===3)a=0; else if(x===4)b=0; else if(x===5){b-=2;c-=4;d-=2;} else if(x===6){b--;c-=4;d-=3;} else if(x===7){c-=4;d-=4;} }
-    Object.assign(S,{a,b,c,d});
-    log("玩家: "+s[op]+", 对手: "+s[x]+", 玩家血量: "+pa+"->"+S.a+", 对手血量: "+pb+"->"+S.b);
-    await showResult(s[op],s[x],S);
+// ---------- 游戏规则页面 ----------
+function showRules(){
+  busy=false; clear();
+  const R = ''+
+  '<div style="line-height:1.8">'+
+  '<div class="hi" style="font-size:20px;text-align:center;letter-spacing:3px;margin-bottom:6px">—— 游戏规则 ——</div>'+
+  '<div class="hp" style="text-align:center;margin-bottom:14px">回合制出手 · 按招式克制与结算表结算伤害 · 先把对手血量清零者胜</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:6px">【通用规则】</div>'+
+  '<div>· 双方（或多方）每回合各出一招，同时结算，依据招式组合决定谁掉血、掉多少。</div>'+
+  '<div>· 攻击类招式需要消耗子弹，<b>没有子弹时必须先“装子弹”</b>才能出手。</div>'+
+  '<div>· “防御”可抵消本回合受到的部分伤害；“反弹”会把受到的攻击伤害反弹给对手。</div>'+
+  '<div>· “自毙”会让自己掉血，但在特定组合下可牵制对手。</div>'+
+  '<div class="win" style="margin:6px 0">· 某一方血量先降到 0 即判负；双方同时归零记为平局。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【普通版】每人 2 滴血，共 5 招</div>'+
+  '<div>1. 装子弹：补满子弹（无子弹时唯一选择）。</div>'+
+  '<div>2. 普攻：消耗子弹，命中未防御对手造成伤害。</div>'+
+  '<div>3. 反弹：把对手的普攻等攻击反弹回去。</div>'+
+  '<div>4. 防御：抵消对手本回合攻击。</div>'+
+  '<div>5. 自毙：自伤 1 点。</div>'+
+  '<div class="hp">要点：普攻被防住则无效（仅耗其防御）；普攻遇到反弹会反噬自己；空装子弹时若对手进攻易受伤。</div>'+
+  '<div class="hi">隐藏款：普通版有约 1% 概率触发，对手会针对性地出招克制你。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【疯狂普通版】每人 4 滴血，共 10 招</div>'+
+  '<div>· 在普通版 5 招基础上，新增超级普攻 / 超级反弹 / 超级防御 / 超级自毙（各耗 2 子弹）。</div>'+
+  '<div>· 超级普攻：耗 2 子弹造成 2 伤害，未造伤返 1、被反弹返 2，可破普通反弹与防御。</div>'+
+  '<div>· 超级反弹：反弹所有伤害；扑空返 1、自造伤返 2。</div>'+
+  '<div>· 超级防御：抵消所有伤害。超级自毙：耗 2 子弹自伤 2，自伤时返 2。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【牌版】每人 3 滴血，共 8 招</div>'+
+  '<div>装子弹 / 防御 / 反弹 / 顺子 / 连对 / 小王 / 大王。</div>'+
+  '<div class="hp">按子弹数逐步解锁更强牌型，大王、小王为高威力牌；攻击之间可相互抵消。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【提高版（4 人混战）】每人 2 滴血，共 7 招</div>'+
+  '<div>你 + 1/2/3 号 AI 同场混战：装子弹 / 普攻 / 反弹 / 防御 / 自毙 / 破甲弹（耗 2 子弹）/ 手雷（耗 3 子弹，攻击全场）。</div>'+
+  '<div class="hp">对玩家出攻击招时需指定目标（1/2/3 号）。最后只剩一人存活，则该人获胜。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【擂台版（8 人）】</div>'+
+  '<div>A~G + 你共 8 人守擂台。一人任擂主，依次接受挑战；赢者成为新擂主，平局重来。</div>'+
+  '<div class="win">连续击败 7 人，或曾击败过所有人者成为最终胜利者，获得“弑神”称号（每局可用一次，直接秒杀对手）。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【晋级赛（16 人）】</div>'+
+  '<div>A~P 随机抽签对阵，逐轮淘汰晋级：1/16 → 1/8 → 1/4 → 决赛。</div>'+
+  '<div class="hp">凡涉及你的对局用普通版规则实打，其余选手随机晋级。</div>'+
+
+  '<div class="me" style="font-weight:bold;margin-top:12px">【五行版】每人 2 滴血，共 11 招</div>'+
+  '<div>装子弹 / 防御 / 破 / 反弹 / 钢盾 / 金 / 木 / 水 / 火 / 土。</div>'+
+  '<div class="hp">五行相克：木克金、金克水、火克金、金克土、水克木、火克木、木克土、水克火、土克水、土克火。</div>'+
+  '<div class="win">特殊规则：一旦有方受击掉血，双方子弹同时清零。</div>'+
+
+  '<div class="hp" style="margin-top:14px">存档：对战记录自动保存在浏览器本地(localStorage)，可在主菜单“查看存档”。</div>'+
+  '</div>';
+  print(R);
+  setButtons([
+    {text:"1. 开始游戏", cls:"primary", cb:goModes},
+    {text:"2. 返回主菜单", cb:goMenu},
+  ]);
+}
+
+function goModes(){
+  clear();
+  print("拍拍游戏 · 选择版本：","hi");
+  print("");
+  print("1.普通版   2.牌版   3.提高版   4.擂台版   5.晋级赛   6.五行版");
+  print("");
+  print("规则速览：双方/多方回合出手，按克制与结算表扣血，先清零对方者胜。没有子弹需先装子弹。","hp");
+  setButtons([
+    {text:"1.普通版", cb:()=>startNormal()},
+    {text:"2.牌版", cb:()=>startF2()},
+    {text:"3.提高版(4人)", cb:()=>startF3()},
+    {text:"4.擂台版(8人)", cb:()=>startF4()},
+    {text:"5.晋级赛(16人)", cb:()=>startF5()},
+    {text:"6.五行版", cb:()=>startF6()},
+  ]);
+}
+
+// =============== 普通版结算 ===============
+function resolveNormal(pa,pb,st,op,x){
+  // st={a,b,c,d}; 返回修改后
+  if(op===1){ if(x===1){st.c++;st.d++;} else if(x===2){st.a--;st.c++;st.d--;} else if(x===3){st.c++;st.d--;} else if(x===4){st.c++;st.d--;} else if(x===5){st.b--;st.c++;st.d--;} }
+  else if(op===2){ if(x===1){st.b--;st.c--;st.d++;} else if(x===2){st.a--;st.b--;st.c--;st.d--;} else if(x===3){st.a--;st.c--;st.d--;} else if(x===4){st.c--;st.d--;} else if(x===5){st.b=0;} }
+  else if(op===3){ if(x===1){st.c--;st.d++;} else if(x===2){st.b--;st.c--;st.d--;} else if(x===3){st.c--;st.d--;} else if(x===4){st.c--;st.d--;} else if(x===5){st.a--;st.c--;st.d--;} }
+  else if(op===4){ if(x===1){st.c--;st.d++;} else if(x===2){st.c--;st.d--;} else if(x===3){st.c--;st.d--;} else if(x===4){st.c--;st.d--;} else if(x===5){st.b--;st.c--;st.d--;} }
+  else if(op===5){ if(x===1){st.a--;st.c--;st.d++;} else if(x===2){st.a=0;} else if(x===3){st.b--;st.c--;st.d--;} else if(x===4){st.a--;st.c--;st.d--;} else if(x===5){st.a--;st.b--;st.c--;st.d--;} }
+}
+const S5=["","装子弹","普攻","反弹","防御","自毙"];
+
+// 隐藏款
+function resolveHiddenX(st,op,x){}
+
+// ---------- f1 普通版对局 (返回 0输/1平/2赢) ----------
+async function f1(){
+  let st={a:2,b:2,c:0,d:0};
+  log("=== 普通版游戏开始 === 玩家血量:2 对手血量:2");
+  while(st.a&&st.b){
+    await autoLine("拍拍...",500,"hp"); clear();
+    let x=1,op=1;
+    if(st.d>0) x=ri(1,5);
+    if(st.c===0){ await autoLine("装子弹","me",1000); op=1; }
+    else { op=await ask("选择你的出招：",[
+      {label:"1.装子弹",val:1},{label:"2.普攻",val:2},{label:"3.反弹",val:3},{label:"4.防御",val:4},{label:"5.自毙",val:5}]); }
+    clear();
+    const pa=st.a,pb=st.b;
+    resolveNormal(pa,pb,st,op,x);
+    log("玩家:"+S5[op]+" 对手:"+S5[x]+" 玩家血量:"+pa+"->"+st.a+" 对手血量:"+pb+"->"+st.b);
+    print("你："+S5[op]+"    对方："+S5[x],"me");
+    print("你的血量："+st.a+"    对方的血量："+st.b,"hp");
+    await sleep(1400);
   }
-  const res=S.a<=0?0:2;
-  log("结果: "+(res===2?"玩家赢了":"玩家输了")); log("=== 游戏结束 ===");
-  return res;
-}
-
-async function playWuxing(){
-  const S={a:2,b:2,c:0,d:0};
-  const s=["","装子弹","防御","破","反弹","钢盾","金","木","水","火","土"];
-  log("=== 五行版游戏开始 ==="); log("玩家血量: 2, 对手血量: 2");
-  let xprev=1;
-  while(S.a>0&&S.b>0){
-    await pail();
-    let x,op;
-    if(S.d<=0)x=rnd(2)+1; else if(S.d===1)x=rnd(10)+1; else x=xprev;
-    xprev=x;
-    let labels = S.c===0?['装子弹','防御']:['装子弹','防御','破','反弹','钢盾','金','木','水','火','土'];
-    op=+await selectAction(S,labels);
-    const pa=S.a,pb=S.b;
-    let {a,b,c,d}=S;
-    if(op===1){ if(x===1){c++;d++;} else if(x===2){c++;} else if(x===3){a--;c++;d--;} else if(x===4){c++;d--;} else if(x===5){c++;d--;} else if(x>=6&&x<=10){a--;c++;d--;} }
-    else if(op===2){ if(x===1)d++; else if(x===2){} else if(x===3){a--;d--;} else if(x===4)d--; else if(x===5)d--; }
-    else if(op===3){ if(x===1){b--;c--;d++;} else if(x===2){b--;c--;} else if(x===3){c--;d--;} else if(x===4){b--;c--;d--;} else if(x===5){c--;d--;} else if(x>=6&&x<=10){a--;c--;d--;} }
-    else if(op===4){ if(x===1){c--;d++;} else if(x===2)c--; else if(x===3){a--;c--;d--;} else if(x===4){c--;d--;} else if(x===5){c--;d--;} else if(x>=6&&x<=10){b--;c--;d--;} }
-    else if(op===5){ c--; if(x===1)d++; else if(x===2){} else d--; }
-    else if(op===6){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){c--;d--;} else if(x===6){c--;d--;} else if(x===7){a--;c--;d--;} else if(x===8){b--;c--;d--;} else if(x===9){a--;c--;d--;} else if(x===10){b--;c--;d--;} }
-    else if(op===7){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){c--;d--;} else if(x===6){b--;c--;d--;} else if(x===7){c--;d--;} else if(x===8){a--;c--;d--;} else if(x===9){a--;c--;d--;} else if(x===10){b--;c--;d--;} }
-    else if(op===8){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){c--;d--;} else if(x===6){a--;c--;d--;} else if(x===7){b--;c--;d--;} else if(x===8){c--;d--;} else if(x===9){b--;c--;d--;} else if(x===10){a--;c--;d--;} }
-    else if(op===9){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){c--;d--;} else if(x===6){b--;c--;d--;} else if(x===7){b--;c--;d--;} else if(x===8){a--;c--;d--;} else if(x===9){c--;d--;} else if(x===10){a--;c--;d--;} }
-    else if(op===10){ if(x===1){b--;c--;d++;} else if(x===2)c--; else if(x===3){b--;c--;d--;} else if(x===4){a--;c--;d--;} else if(x===5){c--;d--;} else if(x===6){a--;c--;d--;} else if(x===7){a--;c--;d--;} else if(x===8){b--;c--;d--;} else if(x===9){b--;c--;d--;} else if(x===10){c--;d--;} }
-    Object.assign(S,{a,b,c,d});
-    log("玩家: "+s[op]+", 对手: "+s[x]+", 玩家血量: "+pa+"->"+S.a+", 对手血量: "+pb+"->"+S.b);
-    await showResult(s[op],s[x],S);
-    if(pa!==S.a||pb!==S.b){ S.c=0; S.d=0; }
-  }
-  let res; if(S.a===0&&S.b===0)res=1; else if(S.a===0)res=0; else res=2;
-  log("结果: "+(res===2?"玩家赢了":res===1?"平局":"玩家输了")); log("=== 游戏结束 ===");
-  return res;
-}
-
-function upStatus(S){
-  const nm=['你','1号','2号','3号'];
-  const hp=[S.a,S.b,S.c,S.d], bu=[S.e,S.f,S.g,S.h];
-  const cells=nm.map((n,i)=>'<div style="flex:1;min-width:120px;background:#0f1730;border-radius:8px;padding:8px;text-align:center">'+
-    '<div class="'+(i===0?'hp':'foe')+'">'+n+'</div>'+
-    '<div>血量 <b style="color:'+(i===0?'#7be0a0':'#ff9a9a')+'">'+Math.max(0,hp[i])+'</b></div>'+
-    '<div class="bul">子弹 '+Math.max(0,bu[i])+'</div></div>').join('');
-  return '<div id="status" style="display:flex;gap:8px;flex-wrap:wrap">'+cells+'</div>';
-}
-function selectUp(labels,S){
-  return new Promise(res=>{ app.innerHTML=upStatus(S)+'<div class="center" style="color:#7c8aa5;margin:6px 0">你的行动</div><div class="btns">'+
-    labels.map((t,i)=>'<button class="act" data-v="'+(i+1)+'">'+esc(t)+'</button>').join('')+'</div>';
-    app.querySelectorAll('button').forEach(b=>b.onclick=()=>{app.querySelectorAll('button').forEach(x=>x.disabled=true);res(b.getAttribute('data-v'));}); });
-}
-function selectTarget(opts,S){
-  return new Promise(res=>{ app.innerHTML=upStatus(S)+'<div class="center" style="color:#ffd479;margin:6px 0">你要对谁使用技能？</div><div class="btns">'+
-    opts.map(k=>'<button class="danger" data-v="'+k+'">'+(k===1?'1号':k===2?'2号':'3号')+'</button>').join('')+'</div>';
-    app.querySelectorAll('button').forEach(b=>b.onclick=()=>{app.querySelectorAll('button').forEach(x=>x.disabled=true);res(b.getAttribute('data-v'));}); });
-}
-async function playUp(){
-  let a=2,b=2,c=2,d=2,e=0,f=0,g=0,h=0,ct=0;
-  const s=["无","装子弹","普攻","反弹","防御","自毙","破甲弹","手雷"];
-  log("=== 提高版游戏开始 ==="); log("玩家血量: 2, 1号血量: 2, 2号血量: 2, 3号血量: 2");
-  let alive=4;
-  while(alive>1){
-    await pail();
-    let xa=0,xb=0,xc=0,op=0,ca=0,cb=0,cc=0,n=0;
-    if(b>0){ xa = f<=0?1:(f===1?rnd(5)+1:(f===2?rnd(6)+1:rnd(7)+1)); }
-    if(c>0){ xb = g<=0?1:(g===1?rnd(5)+1:(g===2?rnd(6)+1:rnd(7)+1)); }
-    if(d>0){ xc = h<=0?1:(h===1?rnd(5)+1:(h===2?rnd(6)+1:rnd(7)+1)); }
-    const SS=()=>({a,b,c,d,e,f,g,h});
-    if(a>0){
-      if(e===0){ app.innerHTML=upStatus(SS())+'<div id="msg">无子弹，自动 <b>装子弹</b>...</div>'; op=1; await sleep(800); }
-      else { const labels=['装子弹','普攻','反弹','防御','自毙'].concat(e>=2?['破甲弹']:[], e>=3?['手雷']:[]); op=+await selectUp(labels,SS()); }
-    }
-    if(op===2||op===3||op===5||op===6){ const opts=[1,2,3].filter(k=>[0,b,c,d][k]>0); n=+await selectTarget(opts,SS()); }
-    if(xa===2||xa===3||xa===5||xa===6){ do{ca=rnd(3)+1;}while((ca===1&&a<=0)||(ca===2&&c<=0)||(ca===3&&d<=0)); }
-    if(xb===2||xb===3||xb===5||xb===6){ do{cb=rnd(3)+1;}while((cb===1&&a<=0)||(cb===2&&b<=0)||(cb===3&&d<=0)); }
-    if(xc===2||xc===3||xc===5||xc===6){ do{cc=rnd(3)+1;}while((cc===1&&a<=0)||(cc===2&&b<=0)||(cc===3&&c<=0)); }
-    let hp=[a,b,c,d], bul=[e,f,g,h], acn=[op,xa,xb,xc], tgt=[n,ca,cb,cc], def=[0,0,0,0];
-    for(let i=0;i<4;i++) if(acn[i]===1) bul[i]++;
-    for(let i=0;i<4;i++) if(acn[i]===4&&bul[i]>0){ bul[i]--; def[i]=1; }
-    for(let i=0;i<4;i++) if(acn[i]===5&&bul[i]>0){ bul[i]--; let rbd=false; for(let j=0;j<4;j++){ if(i!==j&&hp[j]>0&&acn[j]===3&&tgt[j]===i&&tgt[i]===j&&bul[j]>0){ bul[j]--; hp[j]--; rbd=true; break; } } if(!rbd)hp[i]--; }
-    for(let i=0;i<4;i++) for(let j=0;j<4;j++){ if(i===j||tgt[i]!==j) continue; if(acn[i]===6&&bul[i]>=2){ bul[i]-=2; if(acn[j]===3&&bul[j]>0&&tgt[j]===i&&hp[j]>0){ bul[j]--; hp[i]--; } else hp[j]--; } }
-    for(let i=0;i<4;i++) for(let j=0;j<4;j++){ if(i===j||tgt[i]!==j) continue; if(acn[i]===2&&bul[i]>0){ bul[i]--; if(acn[j]===3&&bul[j]>0&&tgt[j]===i&&hp[j]>0){ bul[j]--; hp[i]--; } else if(def[j])def[j]=0; else hp[j]--; } }
-    for(let i=0;i<4;i++) if(acn[i]===3&&bul[i]>0) bul[i]--;
-    for(let i=0;i<4;i++) if(acn[i]===7&&bul[i]>=3){ bul[i]-=3; for(let j=0;j<4;j++) if(i!==j&&hp[j]>0){ if(def[j])def[j]=0; else hp[j]--; } }
-    a=hp[0];e=bul[0];b=hp[1];f=bul[1];c=hp[2];g=bul[2];d=hp[3];h=bul[3];
-    log("玩家: "+s[op]+(n?" 目标:"+n:"")+", 1号: "+s[xa]+(ca?" 目标:"+ca:"")+", 2号: "+s[xb]+(cb?" 目标:"+cb:"")+", 3号: "+s[xc]+(cc?" 目标:"+cc:""));
-    log("血量 - 玩家:"+a+" 1号:"+b+" 2号:"+c+" 3号:"+d);
-    app.innerHTML=upStatus({a,b,c,d,e,f,g,h})+'<div id="msg">你:'+s[op]+'  1号:'+s[xa]+'  2号:'+s[xb]+'  3号:'+s[xc]+'<br><br>HP 你:'+a+' 1:'+b+' 2:'+c+' 3:'+d+'</div>';
-    alive=0; if(a>0)alive++; if(b>0)alive++; if(c>0)alive++; if(d>0)alive++;
-    ct++; await sleep(2800);
-  }
-  let res=1;
-  if(a>0){ res=2; log("结果: 玩家赢了"); } else if(b>0) log("结果: 1号赢了"); else if(c>0) log("结果: 2号赢了"); else if(d>0) log("结果: 3号赢了");
-  log("=== 游戏结束 ==="); return res;
-}
-
-const s_=["","A","B","C","D","E","F","G","你"];
-function askGod(a,b){
-  return new Promise(res=>{ app.innerHTML='<div id="msg">'+s_[a]+' 拥有弑神称号，是否使用？</div><div class="btns">'+
-    '<button class="danger" data-v="1">使用</button><button data-v="2">不使用</button></div>';
-    app.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{app.querySelectorAll('button').forEach(x=>x.disabled=true);res(bt.getAttribute('data-v')==='1');}); });
-}
-async function playArena(){
-  const s=s_;
-  let r=rnd(8)+1;
-  let i=(r===8)?1:r+1; if(i===r){ i=(i===8)?1:i+1; }
-  const beat=[[],[],[],[],[],[],[],[],[]];
-  let gdo=0,gdu=false,stk=0,sto=-1;
-  log("=== 擂台版游戏开始 ==="); log("初始擂主: "+s[r]);
-  while(true){
-    app.innerHTML='<div class="center" style="padding:30px;font-size:24px">擂主是：<b class="win">'+s[r]+'</b>，下一位挑战者 '+s[i]+'</div>'; await sleep(1200);
-    log("挑战者: "+s[i]+" 挑战擂主: "+s[r]);
-    let chw=false,gtr=false;
-    if(gdo===r&&!gdu&&gdo!==0){ const use=await askGod(r,i); if(use){ log(s[r]+" 使用了弑神称号"); chw=false;gdu=true;gtr=true; app.innerHTML='<div class="center result">我是弑神，你直接给我掉吧！</div>'; await sleep(1200); } }
-    if(!gtr&&gdo===i&&!gdu&&gdo!==0){ const use=await askGod(i,r); if(use){ log(s[i]+" 使用了弑神称号"); chw=true;gdu=true;gtr=true; app.innerHTML='<div class="center result">我是弑神，你直接给我掉吧！</div>'; await sleep(1200); } }
-    if(!gtr){
-      if(r===8||i===8){ let n; do{ n=await playNormal(); }while(n===1); if(r===8) chw=(n!==2); else chw=(n===2); }
-      else { chw=rnd(2)!==0; }
-    }
-    if(chw){ app.innerHTML='<div class="center result win">'+s[i]+' 赢了，成为新擂主！</div>'; if(!beat[i].includes(r))beat[i].push(r); log(s[i]+" 战胜了 "+s[r]+", 新的擂主: "+s[i]); r=i; }
-    else { app.innerHTML='<div class="center result win">'+s[r]+' 守擂成功！</div>'; if(!beat[r].includes(i))beat[r].push(i); log(s[r]+" 守擂成功"); }
-    if(sto!==r){ sto=r; stk=0; }
-    stk++;
-    if(stk>=7){ log("最终胜利者: "+s[r]); log("=== 游戏结束 ==="); await sleep(600); return r===8?2:0; }
-    if(beat[r].length>=7 && gdo===0){ gdo=r; app.innerHTML='<div class="center result" style="color:#ffd479">'+s[r]+' 获得了弑神称号！</div>'; log(s[r]+" 获得弑神称号"); await sleep(1500); }
-    do{ i=(i===8)?1:i+1; }while(i===r);
-    await sleep(900);
-  }
-}
-async function playTour(){
-  const names=["你","A","B","C","D","E","F","G","H","I","J","K","L","M","N","P"];
-  function shuffle(list){ const a=list.slice(); for(let k=a.length-1;k>0;k--){const j=rnd(k+1);[a[k],a[j]]=[a[j],a[k]];} return a; }
-  function aiWin(){ return rnd(2); }
-  async function playerMatch(foe){ app.innerHTML='<div class="center" style="padding:30px;font-size:22px">你 与 <b>'+foe+'</b> 对战！</div>'; await sleep(1100); let n; do{ n=await playNormal(); }while(n===1); return n===2?"你":foe; }
-  const order=shuffle(names); const pairs=[]; for(let k=0;k<16;k+=2)pairs.push([order[k],order[k+1]]);
-  app.innerHTML='<div id="msg">第 1 轮（1/16）对阵：\n'+esc(pairs.map(p=>p[0]+" - "+p[1]).join("\n"))+'</div>'; await sleep(1600);
-  const s8=[]; for(const [p1,p2] of pairs){ if(p1==="你"||p2==="你"){ s8.push(await playerMatch(p1==="你"?p2:p1)); } else s8.push(aiWin()===1?p1:p2); }
-  app.innerHTML='<div id="msg">八强名单：'+esc(s8.join(" "))+'</div>'; await sleep(1400);
-  const o8=shuffle(s8); const p8=[]; for(let k=0;k<8;k+=2)p8.push([o8[k],o8[k+1]]); const s4=[];
-  for(const [p1,p2] of p8){ if(p1==="你"||p2==="你"){ s4.push(await playerMatch(p1==="你"?p2:p1)); } else s4.push(aiWin()===1?p1:p2); }
-  app.innerHTML='<div id="msg">四强名单：'+esc(s4.join(" "))+'</div>'; await sleep(1400);
-  const p4=[[s4[0],s4[1]],[s4[2],s4[3]]]; const s2=[];
-  for(const [p1,p2] of p4){ if(p1==="你"||p2==="你"){ s2.push(await playerMatch(p1==="你"?p2:p1)); } else s2.push(aiWin()===1?p1:p2); }
-  app.innerHTML='<div id="msg">决赛名单：'+esc(s2.join(" "))+'</div>'; await sleep(1400);
-  let champ; if(s2[0]==="你"||s2[1]==="你"){ champ=await playerMatch(s2[0]==="你"?s2[1]:s2[0]); } else champ=aiWin()===1?s2[0]:s2[1];
-  log("冠军: "+champ);
-  return champ==="你"?2:0;
-}
-
-function showEnd(res,extra){
-  return new Promise(done=>{
-    let txt = res===2?'<div class="result win">你赢了！</div>': res===1?'<div class="result draw">平局！</div>':'<div class="result lose">你输了！</div>';
-    if(extra) txt+='<div class="center" style="color:#ffd479;margin-bottom:8px">'+esc(extra)+'</div>';
-    app.innerHTML=txt+'<div class="btns center" style="justify-content:center"><button class="primary" id="bk">返回主菜单</button></div>';
-    document.getElementById('bk').onclick=()=>{ screenMain(); done(); };
-  });
-}
-function screenArchive(){
-  const data=loadLog();
-  app.innerHTML='<h2>=== 查看游戏存档 ===</h2>'+(data.length?('<div id="archive">'+esc(data.join("\n"))+'</div>'):'<p>没有找到存档，先玩一局吧。</p>')+
-    '<div class="back"><button id="bk">返回</button> <button id="clr" class="danger">清空存档</button></div>';
-  document.getElementById('bk').onclick=screenMain;
-  document.getElementById('clr').onclick=()=>{ LOG=[]; saveLog(LOG); screenArchive(); };
-}
-function screenMain(){
-  app.innerHTML='<h2>主菜单</h2><div class="btns"><button class="primary" id="b1">开始游戏</button><button id="b2">查看存档</button><button id="b3">退出游戏</button></div>'+
-    '<small class="tip">提示：原作的"双人联机"依赖局域网 TCP，浏览器无法实现，已隐藏。</small>';
-  document.getElementById('b1').onclick=screenVersion;
-  document.getElementById('b2').onclick=screenArchive;
-  document.getElementById('b3').onclick=()=>{ app.innerHTML='<div class="center result">感谢游玩！</div><div class="back"><button class="primary" onclick="screenMain()">回到菜单</button></div>'; };
-}
-function screenVersion(){
-  app.innerHTML='<h2>选择版本</h2><div class="btns">'+['普通版','牌版','提高版','擂台版','晋级赛','五行版'].map((t,i)=>'<button class="act" data-v="'+(i+1)+'">'+(i+1)+'. '+t+'</button>').join('')+'</div>'+
-    '<h2 style="margin-top:18px">游戏规则</h2><div class="rules" id="rules"></div><div class="back"><button onclick="screenMain()">返回</button></div>';
-  document.getElementById('rules').innerHTML=RULES;
-  app.querySelectorAll('.btns button').forEach(b=>b.onclick=()=>{ const v=+b.getAttribute('data-v'); if(v===1) screenNormalSub(); else startMode(v); });
-}
-function screenNormalSub(){
-  app.innerHTML='<h2>普通版 · 子模式</h2><div class="btns"><button class="act" data-v="1">正常</button><button class="act" data-v="2">疯狂</button><button disabled>双人联机(浏览器不支持)</button></div>'+
-    '<div class="back"><button onclick="screenVersion()">返回</button></div>';
-  app.querySelectorAll('button[data-v]').forEach(b=>b.onclick=async()=>{ const v=+b.getAttribute('data-v'); let res;
-    if(v===1){ if(rnd(100)===0){ log("本局为隐藏款(1%概率触发)"); res=await playNormal({hidden:true}); } else res=await playNormal(); } else res=await playNormal({crazy:true});
-    await showEnd(res); });
-}
-async function startMode(v){
   let res;
-  if(v===2) res=await playCards();
-  else if(v===3) res=await playUp();
-  else if(v===4){ res=await playArena(); await showEnd(res===2?2:0); return; }
-  else if(v===5){ res=await playTour(); await showEnd(res); return; }
-  else if(v===6) res=await playWuxing();
-  await showEnd(res);
+  if(st.a===0){ if(st.b===0){ await autoLine("平局！","hi",1000); log("结果:平局"); res=1;} else { await autoLine("你输了！","lose",1000); log("结果:玩家输了"); res=0;} }
+  else { await autoLine("你赢了！","win",1000); log("结果:玩家赢了"); res=2; }
+  log("=== 游戏结束 ===");
+  return res;
 }
-const RULES='<b>（一）普通版</b><br>两人对局，每人2滴血。无子弹自动装子弹。技能：装子弹(+1子弹)、普攻、反弹、防御、自毙；除装子弹外均花1子弹；普攻不可抵消。疯狂版：每人4滴血，增加超级普攻/反弹/防御/自毙。<br><br><b>（二）牌版</b><br>每人3滴血。装子弹、防御、反弹、顺子、连对、小王、大王；攻击可抵消。<br><br><b>（三）提高版</b><br>4人对战(你+3个AI)，每人2滴血。新增破甲弹(无视防御,2子弹,1血)、手雷(全场1血,防御可挡)。剩一人存活即胜。<br><br><b>（四）擂台版</b><br>8人擂台，赢者成为擂主，平局重开，连胜7人获胜；击败过所有对手可获弑神称号(每盘一次)。<br><br><b>（五）晋级赛</b><br>16人淘汰赛，你每轮与AI对手对战，胜者晋级直至冠军。<br><br><b>（六）五行版</b><br>每人2滴血。装子弹/防御/破/反弹/钢盾/金/木/水/火/土。五行相克：木克金、金克水、火克金、金克土、水克木、火克木、木克土、水克火、土克水、土克火。';
-window.screenMain=screenMain; window.screenVersion=screenVersion;
-screenMain();
+
+// ---------- f1 隐藏款 ----------
+async function f1yck(){
+  await autoLine("欢迎来到隐藏款普通版！","hi",1500); clear();
+  let st={a:2,b:2,c:0,d:0};
+  log("=== 隐藏款普通版开始 === 本局为隐藏款 玩家血量:2 对手血量:2");
+  while(st.a&&st.b){
+    await autoLine("拍拍...",500,"hp"); clear();
+    let op=1;
+    if(st.c===0){ await autoLine("装子弹","me",1000); op=1; }
+    else { op=await ask("选择你的出招：",[
+      {label:"1.装子弹",val:1},{label:"2.普攻",val:2},{label:"3.反弹",val:3},{label:"4.防御",val:4},{label:"5.自毙",val:5}]); }
+    let x=1;
+    if(st.d>0){ if(op===1)x=2; if(op===2)x=3; if(op===3)x=5; if(op===5)x=2; }
+    clear();
+    const pa=st.a,pb=st.b;
+    resolveNormal(pa,pb,st,op,x);
+    log("玩家:"+S5[op]+" 对手:"+S5[x]+" 玩家血量:"+pa+"->"+st.a+" 对手血量:"+pb+"->"+st.b);
+    print("你："+S5[op]+"    对方："+S5[x],"me");
+    print("你的血量："+st.a+"    对方的血量："+st.b,"hp");
+    await sleep(1400);
+  }
+  if(st.a===0){ if(st.b===0){ await autoLine("平局！","hi",1000); log("结果:平局"); } else { await autoLine("你输了！","lose",1000); log("结果:玩家输了"); } }
+  else { await autoLine("你赢了！","win",1000); log("结果:玩家赢了"); }
+  log("=== 游戏结束 ===");
+}
+
+// ---------- 普通版子菜单（已删除双人联机）----------
+function startNormal(){
+  clear();
+  print("普通版 · 选择玩法：","hi"); print("");
+  print("1.正常   2.疯狂"); print("");
+  print("（双人联机已按要求删除）","hp");
+  setButtons([
+    {text:"1.正常", cls:"primary", cb:async()=>{ log("=== 新游戏开始 (普通-正常) ===");
+        if(rand(100)===0) await f1yck(); else await f1(); endGame(); }},
+    {text:"2.疯狂", cb:()=>startF1nrm()},
+  ]);
+}
+
+// ---------- 疯狂普通版 ----------
+const S10=["","装子弹","普攻","反弹","防御","自毙","超级普攻","超级反弹","超级防御","超级自毙"];
+function resolveCrazy(st,op,x){
+  if(op===1){ st.c++; if(x===1)st.d++; else if(x===2){st.a--;st.d--;} else if(x===3)st.d--; else if(x===4)st.d--; else if(x===5){st.b--;st.d--;} else if(x===6){st.a-=2;st.d-=2;} else if(x===7)st.d--; else if(x===8)st.d-=2; else if(x===9){st.b-=2;st.d-=2;} }
+  else if(op===2){ st.c--; if(x===1){st.b--;st.d++;} else if(x===2){st.a--;st.b--;st.d--;} else if(x===3){st.a--;st.d--;} else if(x===4)st.d--; else if(x===5)st.b=0; else if(x===6){st.a-=2;st.b--;st.d-=2;} else if(x===7){st.a--;st.d--;} else if(x===8)st.d-=2; else if(x===9){st.b-=3;st.d-=2;} }
+  else if(op===3){ st.c--; if(x===1)st.d++; else if(x===2){st.b--;st.d--;} else if(x===3)st.d--; else if(x===4)st.d--; else if(x===5){st.a--;st.d--;} else if(x===6){st.a-=2;st.d-=2;} else if(x===7){st.b-=2;st.d-=2;} else if(x===8)st.d-=2; else if(x===9){st.b-=2;st.d-=2;} }
+  else if(op===4){ st.c--; if(x===1)st.d++; else if(x===2)st.d--; else if(x===3)st.d--; else if(x===4)st.d--; else if(x===5){st.b--;st.d--;} else if(x===6)st.d-=2; else if(x===7)st.d--; else if(x===8)st.d-=2; else if(x===9){st.b-=2;st.d-=2;} }
+  else if(op===5){ st.c--; if(x===1){st.a--;st.d++;} else if(x===2)st.a=0; else if(x===3){st.b--;st.d--;} else if(x===4){st.a--;st.d--;} else if(x===5){st.a--;st.b--;st.d--;} else if(x===6){st.a-=3;st.d-=2;} else if(x===7){st.a--;st.d--;} else if(x===8){st.a--;st.d-=2;} else if(x===9)st.a=0; }
+  else if(op===6){ st.c-=2; if(x===1){st.b-=2;st.d++;} else if(x===2){st.a--;st.b-=2;st.d--;} else if(x===3){st.a--;st.b--;st.d--;} else if(x===4){st.b--;st.d--;} else if(x===5){st.b-=3;st.d--;} else if(x===6){st.a-=2;st.b-=2;st.d-=2;} else if(x===7){st.a-=2;st.c+=2;st.d-=2;} else if(x===8){st.c+=1;st.d-=2;} else if(x===9){st.b-=4;st.d-=2;} }
+  else if(op===7){ st.c-=2; if(x===1){st.c++;st.d++;} else if(x===2){st.b--;st.c+=2;st.d--;} else if(x===3){st.c++;st.d--;} else if(x===4){st.c++;st.d--;} else if(x===5){st.b--;st.c+=2;st.d--;} else if(x===6){st.a-=2;st.c+=2;st.d-=2;} else if(x===7){st.c++;st.d-=2;} else if(x===8){st.c++;st.d-=2;} else if(x===9){st.b-=2;st.d+=2;} }
+  else if(op===8){ st.c-=2; if(x===1){st.c++;st.d++;} else if(x===2){st.c++;st.d--;} else if(x===3){st.c++;st.d--;} else if(x===4){st.c++;st.d--;} else if(x===5){st.c++;st.d--;} else if(x===6){st.c++;st.d-=2;} else if(x===7){st.c++;st.d--;} else if(x===8){st.c++;st.d-=2;} else if(x===9){st.c++;st.d-=2;} }
+  else if(op===9){ st.c-=2; if(x===1){st.a-=2;st.c+=2;st.d++;} else if(x===2)st.a=0; else if(x===3){st.a-=2;st.c+=2;st.d--;} else if(x===4){st.a-=2;st.c+=2;st.d--;} else if(x===5){st.a-=2;st.c+=2;st.b--;st.d--;} else if(x===6){st.a-=4;st.c+=2;st.d-=2;} else if(x===7){st.b-=2;st.d+=2;} else if(x===8){st.a-=2;st.c+=2;st.d-=2;} else if(x===9){st.a-=2;st.c+=2;st.b-=2;st.d+=2;} }
+}
+async function startF1nrm(){
+  clear();
+  print("======== 疯狂普通版 ========","hi");
+  await sleep(500);
+  print("1.每人4滴血，新增超级普攻/反弹/防御/自毙（各耗2子弹）。");
+  print("2.超级普攻：耗2子弹造成2伤害，未造伤返1、被反弹返2，可破普通反弹与防御。");
+  print("3.超级反弹：反弹所有伤害；扑空返1、自造伤返2。");
+  print("4.超级防御：抵消所有伤害。超级自毙：耗2子弹自伤2，自伤时返2。");
+  const ok=await ask("",[{label:"开始对局",cls:"primary",val:1}]);
+  clear();
+  let st={a:4,b:4,c:0,d:0};
+  log("=== 疯狂普通版开始 === 玩家血量:4 对手血量:4");
+  while(st.a>0&&st.b>0){
+    await autoLine("拍拍...",500,"hp"); clear();
+    let x=1,op=1;
+    if(st.d>0)x=ri(1,9);
+    if(st.c===0){ await autoLine("装子弹","me",800); op=1; }
+    else if(st.c===1){ op=await ask("子弹1，选择出招：",[{label:"1.装子弹",val:1},{label:"2.普攻",val:2},{label:"3.反弹",val:3},{label:"4.防御",val:4},{label:"5.自毙",val:5}]); }
+    else { op=await ask("子弹"+st.c+"，选择出招：",
+      [{label:"1.装子弹",val:1},{label:"2.普攻",val:2},{label:"3.反弹",val:3},{label:"4.防御",val:4},{label:"5.自毙",val:5},
+       {label:"6.超级普攻",val:6},{label:"7.超级反弹",val:7},{label:"8.超级防御",val:8},{label:"9.超级自毙",val:9}]); }
+    clear();
+    const pa=st.a,pb=st.b,pc=st.c,pd=st.d;
+    resolveCrazy(st,op,x);
+    log("玩家:"+S10[op]+" 对手:"+S10[x]+" 玩家血量:"+pa+"->"+st.a+" 对手血量:"+pb+"->"+st.b+" 子弹:"+pc+"->"+st.c+" / "+pd+"->"+st.d);
+    print("你："+S10[op]+"    对方："+S10[x],"me");
+    print("你的血量："+st.a+"    对方的血量："+st.b+"    你的子弹："+st.c,"hp");
+    await sleep(1400);
+  }
+  if(st.a<=0){ await autoLine("你输了！","lose",1000); log("结果:玩家输了"); }
+  else { await autoLine("你赢了！","win",1000); log("结果:玩家赢了"); }
+  log("=== 游戏结束 ==="); endGame();
+}
+
+// ---------- 牌版 ----------
+const S8=["","装子弹","防御","反弹","顺子","连对","小王","大王"];
+function foeF2(d){ if(d<=0)return ri(1,2); if(d===1)return ri(1,4); if(d===2)return ri(1,5); if(d===3)return ri(1,6); return ri(1,7); }
+function resolveF2(st,op,x){
+  if(op===1){ if(x===1){st.c++;st.d++;} else if(x===2){st.c++;st.d--;} else if(x===3){st.c++;st.d--;} else if(x===4){st.a--;st.c++;st.d--;} else if(x===5){st.a-=2;st.c++;st.d-=2;} else if(x===6){st.a=0;} else if(x===7){st.a=0;} }
+  else if(op===2){ if(x===1)st.d++; else if(x===2){} else if(x===3)st.d--; else if(x===4)st.d--; else if(x===5){st.a--;st.d-=2;} else if(x===6){st.a-=2;st.d-=3;} else if(x===7)st.a=0; }
+  else if(op===3){ if(x===1){st.c--;st.d++;} else if(x===2)st.c--; else if(x===3){st.c--;st.d--;} else if(x===4){st.b--;st.c--;st.d--;} else if(x===5){st.b-=2;st.c--;st.d-=2;} else if(x===6)st.b=0; else if(x===7)st.b=0; }
+  else if(op===4){ if(x===1){st.b--;st.c--;st.d++;} else if(x===2)st.c--; else if(x===3){st.a--;st.c--;st.d--;} else if(x===4){st.c--;st.d--;} else if(x===5){st.a--;st.c--;st.d-=2;} else if(x===6){st.a-=2;st.a--;st.c-=3;} else if(x===7)st.a=0; }
+  else if(op===5){ if(x===1){st.b-=2;st.c-=2;st.d++;} else if(x===2){st.b--;st.c-=2;} else if(x===3){st.a-=2;st.c-=2;st.d--;} else if(x===4){st.b--;st.c-=2;st.d--;} else if(x===5){st.c-=2;st.d-=2;} else if(x===6){st.a--;st.c-=2;st.d-=3;} else if(x===7){st.a-=2;st.c-=2;st.d-=4;} }
+  else if(op===6){ if(x===1)st.b=0; else if(x===2){st.b-=2;st.c-=3;} else if(x===3)st.a=0; else if(x===4){st.b-=2;st.c-=3;st.d--;} else if(x===5){st.b--;st.c-=3;st.d-=2;} else if(x===6){st.c-=3;st.d-=3;} else if(x===7){st.a--;st.c-=3;st.d-=4;} }
+  else if(op===7){ if(x===1)st.b=0; else if(x===2)st.b=0; else if(x===3)st.a=0; else if(x===4)st.b=0; else if(x===5){st.b-=2;st.c-=4;st.d-=2;} else if(x===6){st.b--;st.c-=4;st.d-=3;} else if(x===7){st.c-=4;st.d-=4;} }
+}
+async function startF2(){
+  clear(); print("======== 牌版 ========","hi");
+  print("每人3滴血。装子弹/防御/反弹/顺子/连对/小王/大王。攻击可抵消。","hp");
+  await sleep(500);
+  let st={a:3,b:3,c:0,d:0};
+  log("=== 牌版开始 === 玩家血量:3 对手血量:3");
+  while(st.a>0&&st.b>0){
+    await autoLine("拍拍...",500,"hp"); clear();
+    const x=foeF2(st.d);
+    let op;
+    const N=st.c<=0?2:(st.c===1?4:(st.c===2?5:(st.c===3?6:7)));
+    op=await ask("你子弹"+st.c+"，选择出招：",Array.from({length:N},(_,i)=>({label:(i+1)+"."+S8[i+1],val:i+1})));
+    clear();
+    const pa=st.a,pb=st.b;
+    resolveF2(st,op,x);
+    log("玩家:"+S8[op]+" 对手:"+S8[x]+" 玩家血量:"+pa+"->"+st.a+" 对手血量:"+pb+"->"+st.b);
+    print("你："+S8[op]+"    对方："+S8[x],"me");
+    print("你的血量："+st.a+"    对方的血量："+st.b+"    你的子弹："+st.c,"hp");
+    await sleep(1500);
+  }
+  if(st.a<=0){ await autoLine("你输了！","lose",1000); log("结果:玩家输了"); }
+  else { await autoLine("你赢了！","win",1000); log("结果:玩家赢了"); }
+  log("=== 游戏结束 ==="); endGame();
+}
+
+// ---------- 五行版 ----------
+const S11=["","装子弹","防御","破","反弹","钢盾","金","木","水","火","土"];
+function foeF6(d){ if(d<=0)return ri(1,2); if(d===1)return ri(1,10); return 1; }
+function resolveF6(st,op,x){
+  if(op===1){ if(x===1){st.c++;st.d++;} else if(x===2)st.c++; else if(x===3){st.a--;st.c++;st.d--;} else if(x===4){st.c++;st.d--;} else if(x===5){st.c++;st.d--;} else if(x>=6&&x<=10){st.a--;st.c++;st.d--;} }
+  else if(op===2){ if(x===1)st.d++; else if(x===2){} else if(x===3){st.a--;st.d--;} else if(x===4)st.d--; else if(x===5)st.d--; else {} }
+  else if(op===3){ if(x===1){st.b--;st.c--;st.d++;} else if(x===2){st.b--;st.c--;} else if(x===3){st.c--;st.d--;} else if(x===4){st.b--;st.c--;st.d--;} else if(x===5){st.c--;st.d--;} else if(x>=6&&x<=10){st.a--;st.c--;st.d--;} }
+  else if(op===4){ if(x===1){st.c--;st.d++;} else if(x===2)st.c--; else if(x===3){st.a--;st.c--;st.d--;} else if(x===4){st.c--;st.d--;} else if(x===5){st.c--;st.d--;} else if(x>=6&&x<=10){st.b--;st.c--;st.d--;} }
+  else if(op===5){ st.c--; if(x===1)st.d++; else if(x===2){} else st.d--; }
+  else if(op>=6&&op<=10){
+    if(x===1){st.b--;st.c--;st.d++;}
+    else if(x===2)st.c--;
+    else if(x===3){st.b--;st.c--;st.d--;}
+    else if(x===4){st.a--;st.c--;st.d--;}
+    else if(x===5){st.c--;st.d--;}
+    else if(x>=6&&x<=10){
+      // 五行相克：攻击者op对x：若op克x则x方受伤,若x克op则己方受伤,同则无事。按原表逐条
+      const w={6:'金',7:'木',8:'水',9:'火',10:'土'};
+      const beats={ '木':'金','金':'水','火':'金','金':'土','水':'木','火':'木','木':'土','水':'火','土':'水','土':'火' };
+      const at=w[op], de=w[x];
+      // 构造相克集合(原代码分支直接照搬更稳)
+      if(op===6){ if(x===6){st.c--;st.d--;} else if(x===7){st.a--;st.c--;st.d--;} else if(x===8){st.b--;st.c--;st.d--;} else if(x===9){st.a--;st.c--;st.d--;} else if(x===10){st.b--;st.c--;st.d--;} }
+      else if(op===7){ if(x===6){st.b--;st.c--;st.d--;} else if(x===7){st.c--;st.d--;} else if(x===8){st.a--;st.c--;st.d--;} else if(x===9){st.a--;st.c--;st.d--;} else if(x===10){st.b--;st.c--;st.d--;} }
+      else if(op===8){ if(x===6){st.a--;st.c--;st.d--;} else if(x===7){st.b--;st.c--;st.d--;} else if(x===8){st.c--;st.d--;} else if(x===9){st.b--;st.c--;st.d--;} else if(x===10){st.a--;st.c--;st.d--;} }
+      else if(op===9){ if(x===6){st.b--;st.c--;st.d--;} else if(x===7){st.b--;st.c--;st.d--;} else if(x===8){st.a--;st.c--;st.d--;} else if(x===9){st.c--;st.d--;} else if(x===10){st.a--;st.c--;st.d--;} }
+      else if(op===10){ if(x===6){st.a--;st.c--;st.d--;} else if(x===7){st.a--;st.c--;st.d--;} else if(x===8){st.b--;st.c--;st.d--;} else if(x===9){st.b--;st.c--;st.d--;} else if(x===10){st.c--;st.d--;} }
+    }
+  }
+}
+async function startF6(){
+  clear(); print("======== 五行版 ========","hi");
+  print("每人2滴血。装子弹/防御/破/反弹/钢盾/金木水火土。","hp");
+  print("相克：木克金、金克水、火克金、金克土、水克木、火克木、木克土、水克火、土克水、土克火。","hp");
+  print("受击后双方子弹清零。","hp");
+  await sleep(600);
+  let st={a:2,b:2,c:0,d:0};
+  log("=== 五行版开始 === 玩家血量:2 对手血量:2");
+  while(st.a>0&&st.b>0){
+    const pa=st.a,pb=st.b;
+    await autoLine("拍拍...",500,"hp"); clear();
+    const x=foeF6(st.d);
+    let op;
+    const N=st.c<=0?2:10;
+    op=await ask("你子弹"+st.c+"，选择出招：",Array.from({length:N},(_,i)=>({label:(i+1)+"."+S11[i+1],val:i+1})));
+    clear();
+    resolveF6(st,op,x);
+    log("玩家:"+S11[op]+" 对手:"+S11[x]+" 玩家血量:"+pa+"->"+st.a+" 对手血量:"+pb+"->"+st.b);
+    print("你："+S11[op]+"    对方："+S11[x],"me");
+    print("你的血量："+st.a+"    对方的血量："+st.b+"    你的子弹："+st.c,"hp");
+    if(pa!==st.a||pb!==st.b){ st.c=0; st.d=0; }
+    await sleep(1600);
+  }
+  if(st.a===0&&st.b===0){ await autoLine("平局！","hi",1000); log("结果:平局"); }
+  else if(st.a===0){ await autoLine("你输了！","lose",1000); log("结果:玩家输了"); }
+  else if(st.b===0){ await autoLine("你赢了！","win",1000); log("结果:玩家赢了"); }
+  log("=== 游戏结束 ==="); endGame();
+}
+
+// ---------- 提高版(4人) ----------
+async function startF3(){
+  clear(); print("======== 提高版（4人）========","hi");
+  print("你 + 1/2/3号 各自2滴血。装子弹/普攻/反弹/防御/自毙/破甲弹(2子弹)/手雷(3子弹全场)。","hp");
+  print("对玩家选技能时需指定目标(1/2/3号)。只剩一人存活则其获胜。","hp");
+  await sleep(600);
+  const NAME=["玩家","1号","2号","3号"];
+  const S=["无","装子弹","普攻","反弹","防御","自毙","破甲弹","手雷"];
+  let hp=[2,2,2,2], bul=[0,0,0,0];
+  let cnt=4,ct=0, elim=[-1,-1,-1,-1];
+  log("=== 提高版开始 === 4人各2滴血");
+  while(cnt>1){
+    await autoLine("拍拍...",500,"hp"); clear();
+    let acn=[0,0,0,0], tgt=[0,0,0,0];
+    // AI 出招
+    for(let k=1;k<4;k++){
+      if(hp[k]>0){ const b=bul[k]; acn[k]= b<=0?1:(b===1?ri(1,5):(b===2?ri(1,6):ri(1,7))); }
+    }
+    // 玩家出招
+    if(hp[0]>0){
+      let N= bul[0]===0?1:(bul[0]===1?5:(bul[0]===2?6:7));
+      if(bul[0]===0){ await autoLine("装子弹","me",800); acn[0]=1; }
+      else {
+        acn[0]=await ask("你子弹"+bul[0]+"，选择出招：",Array.from({length:N},(_,i)=>({label:(i+1)+"."+S[i+1],val:i+1})));
+      }
+    }
+    // 需要目标的技能选择目标
+    for(let i=0;i<4;i++){
+      const act=acn[i];
+      if(act===2||act===3||act===5||act===6){
+        if(hp[i]>0){
+          if(i===0){
+            const valid=[]; for(let t=1;t<4;t++) if(hp[t]>0) valid.push(t);
+            const pick=await ask("对谁使用「"+S[act]+"」？",valid.map(t=>({label:t+"号",val:t})));
+            tgt[0]=pick;
+          }else{
+            const cand=[1,2,3].filter(t=>t!==i&&hp[t]>0);
+            if(cand.length===0){ tgt[i]=0; acn[i]=1; }
+            else tgt[i]=cand[ri(0,cand.length-1)];
+          }
+        }
+      }
+    }
+    clear();
+    // 结算
+    let def=[0,0,0,0];
+    for(let i=0;i<4;i++) if(acn[i]===1&&hp[i]>0) bul[i]++;
+    for(let i=0;i<4;i++) if(acn[i]===4&&hp[i]>0&&bul[i]>0){ bul[i]--; def[i]=1; }
+    for(let i=0;i<4;i++) if(acn[i]===5&&hp[i]>0&&bul[i]>0){ bul[i]--;
+      let rbd=false;
+      for(let j=0;j<4;j++){ if(i!==j&&hp[j]>0&&acn[j]===3&&tgt[j]===i&&tgt[i]===j&&bul[j]>0){ bul[j]--; hp[j]--; rbd=true; break; } }
+      if(!rbd) hp[i]--;
+    }
+    // 破甲弹
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++){ if(i===j)continue; if(tgt[i]!==j)continue;
+      if(acn[i]===6&&hp[i]>0&&bul[i]>=2){ bul[i]-=2;
+        if(acn[j]===3&&bul[j]>0&&tgt[j]===i&&hp[j]>0){ bul[j]--; hp[i]--; } else if(hp[j]>0) hp[j]--; } }
+    // 普攻
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++){ if(i===j)continue; if(tgt[i]!==j)continue;
+      if(acn[i]===2&&hp[i]>0&&bul[i]>0){ bul[i]--;
+        if(acn[j]===3&&bul[j]>0&&tgt[j]===i&&hp[j]>0){ bul[j]--; hp[i]--; }
+        else if(def[j]) def[j]=0;
+        else if(hp[j]>0) hp[j]--; } }
+    // 反弹消耗
+    for(let i=0;i<4;i++) if(acn[i]===3&&hp[i]>0&&bul[i]>0) bul[i]--;
+    // 手雷
+    for(let i=0;i<4;i++) if(acn[i]===7&&hp[i]>0&&bul[i]>=3){ bul[i]-=3;
+      for(let j=0;j<4;j++){ if(i!==j&&hp[j]>0){ if(def[j])def[j]=0; else hp[j]--; } } }
+    // 记录
+    let line="玩家:"+S[acn[0]]+(tgt[0]?"→"+NAME[tgt[0]]:"");
+    for(let k=1;k<4;k++) line+="  "+NAME[k]+":"+S[acn[k]]+(tgt[k]?"→"+NAME[tgt[k]]:"");
+    log(line); log("血量 你:"+hp[0]+" 1:"+hp[1]+" 2:"+hp[2]+" 3:"+hp[3]);
+    print(line,"me");
+    print("HP  你:"+hp[0]+"  1号:"+hp[1]+"  2号:"+hp[2]+"  3号:"+hp[3],"hp");
+    // 存活统计
+    cnt=0; for(let i=0;i<4;i++){ if(hp[i]>0) cnt++; else if(elim[i]<0) elim[i]=ct; }
+    ct++;
+    await sleep(2200);
+  }
+  if(cnt===1){
+    for(let i=0;i<4;i++) if(hp[i]>0){ const who=i===0?"你":NAME[i]+"赢了！"; await autoLine(who,1000,i===0?"win":"hi"); log("结果:"+who); }
+  } else {
+    let s=""; for(let i=0;i<4;i++) if(elim[i]===ct-1) s+=(i===0?"你":NAME[i])+"  ";
+    await autoLine(s+"平局！","hi",1000); log("结果:平局");
+  }
+  log("=== 游戏结束 ==="); endGame();
+}
+
+// ---------- 擂台版(8人) ----------
+async function startF4(){
+  clear(); print("======== 擂台版（8人）========","hi");
+  print("A~G + 你，8人擂台。一人任擂主，依次挑战；赢者成擂主；平局重来。","hp");
+  print("连续击败7人或打败过所有人成为最终胜利者，并获弑神称号（每局可用一次，直接秒杀对手）。","hp");
+  await sleep(700);
+  const SN=["","A","B","C","D","E","F","G","你"];
+  let r=ri(1,8), i=(r===8)?1:r+1; if(i===r){ i=(i===8)?1:i+1; }
+  let beaten=[[],[],[],[],[],[],[],[],[]]; // index 1..8
+  let stk=0, sto=-1, godOwner=0, godUsed=false;
+  log("=== 擂台版开始 === 初始擂主:"+SN[r]);
+  while(true){
+    await autoLine("擂主是："+SN[r]+"！","hi",1100); clear();
+    await autoLine("现在挑战的是："+SN[i],"me",900); clear();
+    log("挑战者:"+SN[i]+" 挑战擂主:"+SN[r]);
+    let chw=false, gtr=false;
+    if(godOwner===r && !godUsed && godOwner!==0){
+      const g=await ask("擂主"+SN[r]+"拥有弑神称号，是否使用？",[{label:"1.使用",val:1},{label:"2.不使用",val:2}]);
+      clear();
+      if(g===1){ await autoLine("我是弑神，你直接给我掉吧！","hi",1200); clear(); chw=false; godUsed=true; gtr=true; log(SN[r]+"使用弑神"); }
+    }
+    if(!gtr && godOwner===i && !godUsed && godOwner!==0){
+      const g=await ask("挑战者"+SN[i]+"拥有弑神称号，是否使用？",[{label:"1.使用",val:1},{label:"2.不使用",val:2}]);
+      clear();
+      if(g===1){ await autoLine("我是弑神，你直接给我掉吧！","hi",1200); clear(); chw=true; godUsed=true; gtr=true; log(SN[i]+"使用弑神"); }
+    }
+    if(!gtr){
+      if(r===8||i===8){
+        let n; do{ n=await f1(); }while(n===1);
+        if(r===8) chw=(n!==2); else chw=(n===2);
+      } else { chw=(ri(0,1)!==0); }
+    }
+    if(chw){
+      await autoLine(SN[i]+"赢了！\n"+SN[i]+"是擂主！","win",1300);
+      if(!beaten[i].includes(r)) beaten[i].push(r);
+      log(SN[i]+"战胜"+SN[r]+" 新擂主:"+SN[i]);
+      r=i;
+    } else {
+      await autoLine(SN[r]+"赢了！\n"+SN[r]+"是擂主！","hi",1300);
+      if(!beaten[r].includes(i)) beaten[r].push(i);
+      log(SN[r]+"守擂成功");
+    }
+    if(sto!==r){ sto=r; stk=0; } stk++;
+    if(stk>=7){ await autoLine(SN[r]+"是最终的胜利者！","win",1600); log("最终胜利者:"+SN[r]); log("=== 游戏结束 ==="); break; }
+    if(beaten[r].length>=7 && godOwner===0){ godOwner=r; await autoLine(SN[r]+"获得了弑神称号！","hi",1300); log(SN[r]+"获得弑神称号"); }
+    do{ i=(i===8)?1:i+1; }while(i===r);
+    await sleep(900); clear();
+  }
+  endGame();
+}
+
+// ---------- 晋级赛(16人) ----------
+async function startF5(){
+  clear(); print("======== 晋级赛（16人）========","hi");
+  print("你(A~P)随机对阵，逐轮晋级的淘汰赛。涉及你的对局用普通版结算，其余随机。","hp");
+  await sleep(600);
+  const all=["你","A","B","C","D","E","F","G","H","I","J","K","L","M","N","P"];
+  function drawPair(list){ const cp=list.slice(); const pairs=[]; for(let k=0;k<cp.length/2;k++){
+    const t1=ri(0,cp.length-1); const p1=cp.splice(t1,1)[0]; const t2=ri(0,cp.length-1); const p2=cp.splice(t2,1)[0]; pairs.push([p1,p2]); } return pairs; }
+  async function matchYou(opp){ let n; do{ n=await f1(); }while(n===1); return n===2?"你":opp; }
+  // 第1轮 16->8
+  let pairs=drawPair(all);
+  clear(); print("第 1 轮（1/16）对阵：","hi"); pairs.forEach(p=>print(p[0]+" - "+p[1],"hp"));
+  let pk=pairs.find(p=>p.includes("你"))[0]==="你"?pairs.find(p=>p.includes("你"))[1]:pairs.find(p=>p.includes("你"))[0];
+  await autoLine("你 与 "+pk+" 对战。","me",1500);
+  const winner1=await matchYou(pk);
+  await autoLine(winner1==="你"?"你进入了第二轮（1/8）！":"你 被 "+pk+" 淘汰！","win",1500); clear();
+  let s8=[winner1];
+  pairs.forEach(p=>{ if(p.includes("你"))return; s8.push(p[ri(0,1)]); });
+  await autoLine("晋级名单："+s8.join(" "),"hi",1600); clear();
+  // 第2轮 8->4
+  let pairs2=drawPair(s8);
+  print("第 2 轮（1/8）对阵：","hi"); pairs2.forEach(p=>print(p[0]+" - "+p[1],"hp"));
+  let s4=[]; for(const p of pairs2){ if(p.includes("你")){ const o=p[0]==="你"?p[1]:p[0]; await autoLine("你 与 "+o+" 对战！","me",1200); clear(); s4.push(await matchYou(o)); } else s4.push(p[ri(0,1)]); }
+  await autoLine("晋级名单："+s4.join(" "),"hi",1600); clear();
+  // 第3轮 4->2 (按 s4[0]-s4[1], s4[2]-s4[3])
+  print("第 3 轮（1/4）对阵：","hi"); print(s4[0]+" - "+s4[1],"hp"); print(s4[2]+" - "+s4[3],"hp");
+  let s2=[]; const gp=[[s4[0],s4[1]],[s4[2],s4[3]]];
+  for(const p of gp){ if(p.includes("你")){ const o=p[0]==="你"?p[1]:p[0]; await autoLine("你 与 "+o+" 对战！","me",1200); clear(); s2.push(await matchYou(o)); } else s2.push(p[ri(0,1)]); }
+  await autoLine("晋级名单："+s2.join(" "),"hi",1600); clear();
+  // 决赛
+  print("第 4 轮（决赛）对阵：","hi"); print(s2[0]+" - "+s2[1],"hp");
+  let champ; if(s2.includes("你")){ const o=s2[0]==="你"?s2[1]:s2[0]; await autoLine("你 与 "+o+" 进行决赛！","me",1200); clear(); champ=await matchYou(o); } else champ=s2[ri(0,1)];
+  await autoLine("冠军是："+champ+"！","win",2000); log("冠军:"+champ);
+  log("=== 游戏结束 ==="); endGame();
+}
+
+function endGame(){
+  log("=== 本次游戏结束 ===");
+  print("");
+  print("—— 本局结束 ——","hp");
+  setButtons([{text:"返回主菜单",cls:"primary",cb:goMenu},{text:"再来一局",cb:goModes}]);
+}
+
+// 启动
+goMenu();
 </script>
 </body>
 </html>
