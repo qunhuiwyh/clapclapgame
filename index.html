@@ -36,7 +36,7 @@
 <body>
 <div class="wrap">
   <h1>拍 拍 游 戏</h1>
-  <div class="sub">纯前端单文件版 · 已移除双人联机 · 其余模式可直接游玩</div>
+  <div class="sub">纯前端单文件版 · 单击即可游玩</div>
   <div class="bar">
     <button class="small" onclick="showRules()">游戏规则</button>
     <button class="small" onclick="goMenu()">返回主菜单</button>
@@ -243,12 +243,11 @@ async function f1yck(){
   log("=== 游戏结束 ===");
 }
 
-// ---------- 普通版子菜单（已删除双人联机）----------
+// ---------- 普通版子菜单 ----------
 function startNormal(){
   clear();
   print("普通版 · 选择玩法：","hi"); print("");
   print("1.正常   2.疯狂"); print("");
-  print("（双人联机已按要求删除）","hp");
   setButtons([
     {text:"1.正常", cls:"primary", cb:async()=>{ log("=== 新游戏开始 (普通-正常) ===");
         if(rand(100)===0) await f1yck(); else await f1(); endGame(); }},
